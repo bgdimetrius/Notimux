@@ -209,7 +209,7 @@ func (ah *authHandler) LoginViaProvider(c *echo.Context) error {
 // @Description Validates the single-use OAuth state, exchanges the authorization code, sets authentication cookies, and redirects to the frontend.
 // @Tags Authentication
 // @Param provider path string true "OAuth provider" Enums(google,github)
-// @Param state query string true "64-character OAuth state"
+// @Param state query string true "OAuth state returned by the authorization flow"
 // @Param code query string true "Provider authorization code"
 // @Success 307 "Temporary redirect to the frontend"
 // @Header 307 {string} Location "Frontend URL"
@@ -648,7 +648,7 @@ func middlewareValidateKeyId(next echo.HandlerFunc) echo.HandlerFunc {
 // @Tags API keys
 // @Produce json
 // @Security CookieAuth
-// @Param key_id path string true "API key ID" example(sk_550e8400-e29b-41d4-a716-446655440000)
+// @Param key_id path string true "API key ID"
 // @Success 200 {object} map[string]string "API key token"
 // @Failure 401 {object} map[string]string "Missing or invalid access token, or unowned key ID"
 // @Failure 500 {object} map[string]string "Malformed key ID or internal server error"
@@ -672,7 +672,7 @@ func (ah *authHandler) GetAuthApiKey(c *echo.Context) error {
 // @Description Permanently revokes an API key owned by the authenticated user.
 // @Tags API keys
 // @Security CookieAuth
-// @Param key_id path string true "API key ID" example(sk_550e8400-e29b-41d4-a716-446655440000)
+// @Param key_id path string true "API key ID"
 // @Success 204 "API key deleted"
 // @Failure 401 {object} map[string]string "Missing or invalid access token, or unowned key ID"
 // @Failure 500 {object} map[string]string "Malformed key ID or internal server error"

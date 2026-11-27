@@ -486,7 +486,6 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "example": "sk_550e8400-e29b-41d4-a716-446655440000",
                         "description": "API key ID",
                         "name": "key_id",
                         "in": "path",
@@ -537,7 +536,6 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "example": "sk_550e8400-e29b-41d4-a716-446655440000",
                         "description": "API key ID",
                         "name": "key_id",
                         "in": "path",
@@ -975,7 +973,7 @@
                     },
                     {
                         "type": "string",
-                        "description": "64-character OAuth state",
+                        "description": "OAuth state returned by the authorization flow",
                         "name": "state",
                         "in": "query",
                         "required": true
@@ -1190,7 +1188,6 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "example": "txn_01h00000000000000000000000",
                         "description": "Paddle transaction ID",
                         "name": "transaction_id",
                         "in": "path",
@@ -2255,7 +2252,7 @@
                         "CookieAuth": []
                     }
                 ],
-                "description": "Verifies the six-digit confirmation code and applies the pending email address.",
+                "description": "Verifies the confirmation code and applies the pending email address.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2265,7 +2262,7 @@
                 "summary": "Confirm an email change",
                 "parameters": [
                     {
-                        "description": "Email and six-digit confirmation code",
+                        "description": "Email and confirmation code",
                         "name": "request",
                         "in": "body",
                         "required": true,

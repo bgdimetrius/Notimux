@@ -112,11 +112,11 @@ func (uh *usersHandler) ChangeUserInfo(c *echo.Context) error {
 // a valid email within Validator's limit and an exactly six-digit decimal code.
 //
 // @Summary Confirm an email change
-// @Description Verifies the six-digit confirmation code and applies the pending email address.
+// @Description Verifies the confirmation code and applies the pending email address.
 // @Tags Users
 // @Accept json
 // @Security CookieAuth
-// @Param request body emailCodeParams true "Email and six-digit confirmation code"
+// @Param request body emailCodeParams true "Email and confirmation code"
 // @Success 204 "Email changed"
 // @Failure 400 {object} map[string]string "Malformed JSON"
 // @Failure 401 {object} map[string]string "Missing access token or invalid confirmation code"

@@ -523,7 +523,7 @@ paths:
         name: provider
         required: true
         type: string
-      - description: 64-character OAuth state
+      - description: OAuth state returned by the authorization flow
         in: query
         name: state
         required: true
@@ -658,7 +658,6 @@ paths:
       description: Permanently revokes an API key owned by the authenticated user.
       parameters:
       - description: API key ID
-        example: sk_550e8400-e29b-41d4-a716-446655440000
         in: path
         name: key_id
         required: true
@@ -687,7 +686,6 @@ paths:
       description: Returns the API key token owned by the authenticated user.
       parameters:
       - description: API key ID
-        example: sk_550e8400-e29b-41d4-a716-446655440000
         in: path
         name: key_id
         required: true
@@ -1031,7 +1029,6 @@ paths:
         authenticated user.
       parameters:
       - description: Paddle transaction ID
-        example: txn_01h00000000000000000000000
         in: path
         name: transaction_id
         required: true
@@ -1740,10 +1737,9 @@ paths:
     post:
       consumes:
       - application/json
-      description: Verifies the six-digit confirmation code and applies the pending
-        email address.
+      description: Verifies the confirmation code and applies the pending email address.
       parameters:
-      - description: Email and six-digit confirmation code
+      - description: Email and confirmation code
         in: body
         name: request
         required: true

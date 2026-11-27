@@ -136,7 +136,7 @@ func (bh *billingHandler) GetTransactions(c *echo.Context) error {
 // @Tags Billing
 // @Produce json
 // @Security CookieAuth
-// @Param transaction_id path string true "Paddle transaction ID" example(txn_01h00000000000000000000000)
+// @Param transaction_id path string true "Paddle transaction ID"
 // @Success 200 {object} invoiceLinkResp "Invoice URL"
 // @Failure 401 {object} map[string]string "Missing or invalid access token"
 // @Failure 404 {object} map[string]string "Billing account or transaction not found"
