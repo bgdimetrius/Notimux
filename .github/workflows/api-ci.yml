@@ -2,13 +2,13 @@ name: API CI
 
 on:
   push:
-    branches: [main]
+    branches: [master]
     paths:
       - "api/**"
       - ".github/workflows/api-ci.yml"
       - ".github/workflows/api-cd.yml"
   pull_request:
-    branches: [main]
+    branches: [master]
     paths:
       - "api/**"
       - ".github/workflows/api-ci.yml"
