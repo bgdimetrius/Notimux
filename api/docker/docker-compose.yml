@@ -1,0 +1,234 @@
+version: "3.8"
+
+# CD resolves the ${VAR} placeholders before Docker Swarm receives this file.
+x-loki-logging: &loki-logging
+  driver: loki
+  options:
+    loki-url: "http://localhost:${LOKI_PORT}/loki/api/v1/push"
+    loki-external-labels: "stack=notimux-api,service={{.Name}}"
+    loki-retries: "5"
+    loki-max-backoff: "5s"
+    loki-timeout: "10s"
+
+services:
+  api:
+    image: ${DOCKER_REGISTRY}/notimux-api:${DEPLOY_SHA}
+    environment:
+      APP_VERSION: "${APP_VERSION}"
+      APP_ENV: production
+      LOG_LEVEL: "${LOG_LEVEL}"
+      PORT: "${PORT}"
+      BROWSER_ORIGINS: "${BROWSER_ORIGINS}"
+      DATABASE_URL_FILE: /run/secrets/DATABASE_URL_FILE
+      DATABASE_APPLICATION_NAME: notimux_api
+      JWT_SECRET_FILE: /run/secrets/JWT_SECRET_FILE
+      EMAIL_CHANGE_SECRET_FILE: /run/secrets/EMAIL_CHANGE_SECRET_FILE
+      API_BASE_URL: "${API_BASE_URL}"
+      FRONTEND_URL: "${FRONTEND_URL}"
+      AUTH_COOKIE_DOMAIN: "${AUTH_COOKIE_DOMAIN}"
+      AUTH_SECURE_COOKIES: "true"
+      GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID}"
+      GOOGLE_CLIENT_SECRET_FILE: /run/secrets/GOOGLE_CLIENT_SECRET_FILE
+      GITHUB_CLIENT_ID: "${GITHUB_CLIENT_ID}"
+      GITHUB_CLIENT_SECRET_FILE: /run/secrets/GITHUB_CLIENT_SECRET_FILE
+      SESSION_AUTH_KEY_FILE: /run/secrets/SESSION_AUTH_KEY_FILE
+      SESSION_ENCRYPTION_KEY_FILE: /run/secrets/SESSION_ENCRYPTION_KEY_FILE
+      RESEND_API_KEY_FILE: /run/secrets/RESEND_API_KEY_FILE
+      RESEND_FROM: "${RESEND_FROM}"
+      PADDLE_API_KEY_FILE: /run/secrets/PADDLE_API_KEY_FILE
+      PADDLE_WEBHOOK_SECRET_FILE: /run/secrets/PADDLE_WEBHOOK_SECRET_FILE
+      PADDLE_SUCCESS_URL: "${PADDLE_SUCCESS_URL}"
+      PADDLE_PLANS_JSON_FILE: /run/configs/PADDLE_PLANS_JSON
+    secrets:
+      - DATABASE_URL_FILE
+      - JWT_SECRET_FILE
+      - EMAIL_CHANGE_SECRET_FILE
+      - GOOGLE_CLIENT_SECRET_FILE
+      - GITHUB_CLIENT_SECRET_FILE
+      - SESSION_AUTH_KEY_FILE
+      - SESSION_ENCRYPTION_KEY_FILE
+      - RESEND_API_KEY_FILE
+      - PADDLE_API_KEY_FILE
+      - PADDLE_WEBHOOK_SECRET_FILE
+    configs:
+      - source: paddle_plans_json
+        target: /run/configs/PADDLE_PLANS_JSON
+    networks:
+      - internal
+    ports:
+      - target: ${PORT}
+        published: ${PORT}
+        protocol: tcp
+        mode: host
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:${PORT}/health >/dev/null || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 10
+      update_config:
+        parallelism: 1
+        order: stop-first
+        failure_action: rollback
+        monitor: 45s
+    logging: *loki-logging
+
+  migrate:
+    image: ${DOCKER_REGISTRY}/notimux-api:${DEPLOY_SHA}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        goose -dir /app/migrations postgres \
+          "`cat /run/secrets/DATABASE_URL_FILE`" \
+          up
+    secrets:
+      - DATABASE_URL_FILE
+    networks:
+      - internal
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 10
+    logging: *loki-logging
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_DB: "${POSTGRES_DB}"
+      POSTGRES_PASSWORD_FILE: /run/secrets/POSTGRES_PASSWORD
+    secrets:
+      - POSTGRES_PASSWORD
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+    logging: *loki-logging
+
+  loki:
+    image: grafana/loki:3.0.0
+    command: -config.file=/etc/loki/config.yml
+    configs:
+      - source: loki_config
+        target: /etc/loki/config.yml
+    volumes:
+      - loki_data:/loki
+    networks:
+      - internal
+    ports:
+      - target: 3100
+        published: ${LOKI_PORT}
+        protocol: tcp
+        mode: host
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3100/ready >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  grafana:
+    image: grafana/grafana:11.0.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/GRAFANA_PASSWORD
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_PATHS_PROVISIONING: /etc/grafana/provisioning
+    secrets:
+      - GRAFANA_PASSWORD
+    configs:
+      - source: grafana_datasource
+        target: /etc/grafana/provisioning/datasources/loki.yml
+    volumes:
+      - grafana_data:/var/lib/grafana
+    networks:
+      - internal
+    ports:
+      - target: 3000
+        published: ${GRAFANA_PORT}
+        protocol: tcp
+        mode: host
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+networks:
+  internal:
+    driver: overlay
+
+volumes:
+  postgres_data:
+  loki_data:
+  grafana_data:
+
+secrets:
+  DATABASE_URL_FILE:
+    external: true
+    name: DATABASE_URL_FILE_${RELEASE_ID}
+  POSTGRES_PASSWORD:
+    external: true
+    name: POSTGRES_PASSWORD_${RELEASE_ID}
+  JWT_SECRET_FILE:
+    external: true
+    name: JWT_SECRET_FILE_${RELEASE_ID}
+  EMAIL_CHANGE_SECRET_FILE:
+    external: true
+    name: EMAIL_CHANGE_SECRET_FILE_${RELEASE_ID}
+  GOOGLE_CLIENT_SECRET_FILE:
+    external: true
+    name: GOOGLE_CLIENT_SECRET_FILE_${RELEASE_ID}
+  GITHUB_CLIENT_SECRET_FILE:
+    external: true
+    name: GITHUB_CLIENT_SECRET_FILE_${RELEASE_ID}
+  SESSION_AUTH_KEY_FILE:
+    external: true
+    name: SESSION_AUTH_KEY_FILE_${RELEASE_ID}
+  SESSION_ENCRYPTION_KEY_FILE:
+    external: true
+    name: SESSION_ENCRYPTION_KEY_FILE_${RELEASE_ID}
+  RESEND_API_KEY_FILE:
+    external: true
+    name: RESEND_API_KEY_FILE_${RELEASE_ID}
+  PADDLE_API_KEY_FILE:
+    external: true
+    name: PADDLE_API_KEY_FILE_${RELEASE_ID}
+  PADDLE_WEBHOOK_SECRET_FILE:
+    external: true
+    name: PADDLE_WEBHOOK_SECRET_FILE_${RELEASE_ID}
+  GRAFANA_PASSWORD:
+    external: true
+    name: GRAFANA_PASSWORD_${RELEASE_ID}
+
+configs:
+  loki_config:
+    external: true
+    name: loki_config_${RELEASE_ID}
+  grafana_datasource:
+    external: true
+    name: grafana_datasource_${RELEASE_ID}
+  paddle_plans_json:
+    external: true
+    name: PADDLE_PLANS_JSON_${RELEASE_ID}

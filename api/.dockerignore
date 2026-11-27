@@ -1,0 +1,6 @@
+.env
+.env.*
+coverage.out
+notimux-api
+*.test
+docker/docker-compose.resolved.yml

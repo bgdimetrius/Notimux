@@ -1,0 +1,29 @@
+version: "2"
+
+sql:
+  - engine: "postgresql"
+    schema:
+      - "infra/migrations/000001_initial.sql"
+    queries:
+      - "infra/queries"
+    gen:
+      go:
+        package: "query"
+        out: "pkg/database/query"
+        sql_package: "pgx/v5"
+        emit_db_tags: true
+        emit_empty_slices: true
+        emit_interface: true
+        emit_json_tags: true
+        emit_pointers_for_null_types: true
+        emit_prepared_queries: true
+        overrides:
+          - db_type: "timestamptz"
+            go_type:
+              import: "time"
+              type: "Time"
+          - db_type: "timestamptz"
+            nullable: true
+            go_type:
+              import: "time"
+              type: "Time"
